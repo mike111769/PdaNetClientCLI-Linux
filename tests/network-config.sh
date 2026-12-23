@@ -65,7 +65,7 @@ fi
   || fail "USB launcher script is not executable."
 
 require_line "$PROJECT_DIR/desktop/PdaNet-USB.desktop" \
-  "Exec=bash -lc 'bash \"\$HOME/.local/bin/PdaNet-USB.sh\"'"
+  'Exec=bash -c "exec ~/.local/bin/PdaNet-USB.sh"'
 require_line "$PROJECT_DIR/desktop/PdaNet-USB.desktop" \
   'Terminal=true'
 
