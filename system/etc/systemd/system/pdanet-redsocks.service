@@ -5,7 +5,8 @@ After=network.target
 [Service]
 Type=simple
 DynamicUser=yes
-ExecStart=/usr/bin/redsocks -c /etc/redsocks-pdanet.conf
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=/usr/bin/env redsocks -c /etc/redsocks-pdanet.conf
 Restart=on-failure
 RestartSec=2s
 NoNewPrivileges=yes

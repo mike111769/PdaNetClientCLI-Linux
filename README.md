@@ -3,7 +3,7 @@
 A standalone Linux client for PdaNet+ Wi-Fi proxy and USB tethering modes.
 It does not use Android's built-in tethering APIs.
 
-**NOTE:** Currently only tested on my own machine (Fedora Linux 43).
+**Test status:** Exercised on Fedora Linux 43 and the author's Ubuntu system. The package tables describe intended dependencies; they do not claim that every distribution release has been tested.
 
 ## Install
 
@@ -28,6 +28,25 @@ The installer:
 
 The systemd services are installed but are not enabled at boot. The CLI
 starts and stops them as needed.
+
+The systemd units resolve `dnscrypt-proxy` and `redsocks` through an explicit PATH that includes both `/usr/bin` and `/usr/sbin`. This accommodates distribution-specific executable locations.
+
+## Ubuntu DNS and Redsocks notes
+
+On the Ubuntu development system, the distribution's own
+`redsocks.service` uses `/etc/redsocks.conf`, including a `dnstc` UDP
+listener on port 5300. PdaNet's DNSCrypt listener therefore uses port
+5301 in both Wi-Fi and USB modes.
+
+Keep Ubuntu's `redsocks.service` and `/etc/redsocks.conf` separate from
+PdaNet's services and configuration. The PdaNet installer installs its
+own `/etc/redsocks-pdanet.conf`; it does not replace Ubuntu's
+`/etc/redsocks.conf`.
+
+The existing DNS redirect entries in
+`system/etc/nftables-pdanet.nft` targeting port 5300 are intentionally
+preserved in this source recovery. They are not the DNSCrypt listener
+setting and must not be changed as part of the 5301 repair.
 
 ## Dependencies
 
@@ -108,6 +127,29 @@ pdanet off
 The Wi-Fi mode transparently carries TCP and DNS through PdaNet's HTTP
 proxy. It does not carry ICMP or arbitrary UDP, so use `pdanet test`
 instead of `ping`.
+
+## Desktop USB launcher
+
+The repository includes `bin/PdaNet-USB.sh` and
+`desktop/PdaNet-USB.desktop`. The wrapper starts `pdanet usb`, keeps the
+terminal open until Enter is pressed, resolves a system-wide `pdanet` from
+PATH first, and falls back to `~/.local/bin/pdanet`.
+
+The desktop entry expects the wrapper at
+`~/.local/bin/PdaNet-USB.sh`. Copy the repository assets there and to the
+Desktop or applications directory when ready to adopt them. Back up any
+existing launcher files before replacing them. The installer does not
+overwrite existing Desktop launchers.
+
+## Source tests
+
+Run the non-installing source checks from the project root:
+
+- `bash tests/usb-selection.sh`
+- `bash tests/network-config.sh`
+- `python3 libexec/pdanet-usb-helper --self-test`
+
+These checks do not install files or start/stop system services.
 
 ## Files
 

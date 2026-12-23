@@ -1,5 +1,5 @@
 server_names = ['pdanet-cloudflare']
-listen_addresses = ['127.0.0.1:5300', '[::1]:5300']
+listen_addresses = ['127.0.0.1:5301', '[::1]:5301']
 max_clients = 250
 
 ipv4_servers = true
