@@ -3,7 +3,11 @@
 A standalone Linux client for PdaNet+ Wi-Fi proxy and USB tethering modes.
 It does not use Android's built-in tethering APIs.
 
-**Test status:** Exercised on Fedora Linux 43 and the author's Ubuntu system. The package tables describe intended dependencies; they do not claim that every distribution release has been tested.
+**Test status:** Exercised on Fedora Linux 43 and the author's Ubuntu system. A
+fresh installation in an Ubuntu Live session was also tested successfully,
+including a real PdaNet+ USB connection and Internet access. The package tables
+describe intended dependencies; they do not claim that every distribution
+release has been tested.
 
 ## Install
 
@@ -92,19 +96,74 @@ connection.
 
 ## USB tethering
 
-On the phone, enable USB debugging and PdaNet's **USB Tether** option, then
-connect it by USB.
+### Prepare and authorize the phone
+
+The installer includes ADB (`adb`) as a dependency. Before the first USB
+connection:
+
+1. On the Android phone, enable **Developer options** and **USB debugging**.
+2. Open PdaNet+ and enable **USB Tether**.
+3. Connect the unlocked phone to the computer with a USB data cable.
+4. When Android displays **Allow USB debugging?**, select **Always allow from
+   this computer** (if this is a trusted computer) and tap **Allow**.
+
+Verify that ADB can see an authorized device:
+
+```bash
+adb devices -l
+```
+
+The phone should appear with the state `device`, for example:
+
+```text
+List of devices attached
+YOUR_DEVICE_SERIAL    device
+```
+
+If the state is `unauthorized`, unlock the phone and accept the USB debugging
+authorization prompt on the phone, then run `adb devices -l` again. If no
+authorization prompt appears, reconnect the USB cable and check that USB
+debugging is still enabled. You can restart ADB and check again with:
+
+```bash
+adb kill-server
+adb start-server
+adb devices -l
+```
+
+If it remains unauthorized and the phone still does not show the prompt,
+use **Revoke USB debugging authorizations** in Android Developer options,
+reconnect the phone, and accept the new prompt. If no device is listed at all,
+check the USB cable (it must support data), the USB connection, and USB
+debugging.
+
+### Test and connect
+
+Once `adb devices -l` shows the phone as `device`, run the isolated test:
 
 ```bash
 pdanet usb test
+```
+
+This checks the local USB protocol, the ADB connection to the phone's PdaNet
+service, and a DNS request through the tunnel. It does not change the
+computer's default routes.
+
+After the isolated test passes, enable the USB tunnel:
+
+```bash
 pdanet usb
 pdanet usb status
+```
+
+To disconnect and restore the computer's normal DNS and routes:
+
+```bash
 pdanet usb off
 ```
 
-`pdanet usb test` is isolated and does not change routes. `pdanet usb`
-changes the host's Internet routes and DNS, so it can interrupt existing
-network sessions.
+**Important:** `pdanet usb` changes the host's Internet routes and DNS, so it
+can interrupt existing network sessions. Use `pdanet usb off` to disconnect.
 
 If more than one authorized ADB device is connected, `pdanet usb` lists them
 with zero-based indexes. Select the phone with `pdanet usb 0` (using its
