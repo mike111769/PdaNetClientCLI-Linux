@@ -481,11 +481,12 @@ usb_select_serial() {
     serial="${line%% *}"
     product="$(awk '{ for (i = 2; i <= NF; i++) if ($i ~ /^product:/) { sub(/^product:/, "", $i); print $i; exit } }' <<< "$line")"
     model="$(awk '{ for (i = 2; i <= NF; i++) if ($i ~ /^model:/) { sub(/^model:/, "", $i); print $i; exit } }' <<< "$line")"
+    # Prefer the human-facing model name; product identifiers are often cryptic.
     label="${model:-${product:-Android device}}"
-    if [[ -n "$product" && -n "$model" && "$product" != "$model" ]]; then
-      label="$product / $model"
-    fi
     label="${label//_/ }"
+    while [[ "$label" == *"  "* ]]; do
+      label="${label//  / }"
+    done
     serials+=("$serial")
     labels+=("$label")
   done
