@@ -445,10 +445,19 @@ usb_helper_running() {
   [[ "$command_line" == *"$PDANET_USB_HELPER"* ]]
 }
 
+usb_has_interactive_terminal() {
+  [[ -t 0 ]]
+}
+
+usb_read_selection() {
+  local destination="$1" prompt="$2"
+  read -r -p "$prompt" "$destination"
+}
+
 usb_select_serial() {
   local index="${1:-}" requested="${PDANET_ADB_SERIAL:-}"
-  local line serial number=0
-  local -a devices=()
+  local line serial number=0 selection model product label
+  local -a devices=() serials=() labels=()
 
   need_cmd adb
   if [[ -n "$requested" && -z "$index" ]]; then
@@ -467,30 +476,69 @@ usb_select_serial() {
 
   (( ${#devices[@]} > 0 )) \
     || die "No authorized ADB device found. Connect the phone and allow USB debugging."
-  if [[ -z "$index" && ${#devices[@]} -eq 1 ]]; then
-    printf '%s\n' "${devices[0]%% *}"
-    return
-  fi
 
   for line in "${devices[@]}"; do
-    if [[ -n "$index" && "$index" == "$number" ]]; then
-      serial="${line%% *}"
-      printf '%s\n' "$serial"
+    serial="${line%% *}"
+    product="$(awk '{ for (i = 2; i <= NF; i++) if ($i ~ /^product:/) { sub(/^product:/, "", $i); print $i; exit } }' <<< "$line")"
+    model="$(awk '{ for (i = 2; i <= NF; i++) if ($i ~ /^model:/) { sub(/^model:/, "", $i); print $i; exit } }' <<< "$line")"
+    label="${model:-${product:-Android device}}"
+    if [[ -n "$product" && -n "$model" && "$product" != "$model" ]]; then
+      label="$product / $model"
+    fi
+    label="${label//_/ }"
+    serials+=("$serial")
+    labels+=("$label")
+  done
+
+  if [[ -n "$index" ]]; then
+    if (( index < ${#serials[@]} )); then
+      printf '%s\n' "${serials[index]}"
       return
     fi
-    ((number += 1))
-  done
+  elif (( ${#serials[@]} == 1 )); then
+    printf '%s\n' "${serials[0]}"
+    return
+  elif usb_has_interactive_terminal; then
+    printf '\nMultiple authorized Android devices were found.\n' >&2
+    printf 'Choose the phone with PdaNet+ USB Tether enabled:\n' >&2
+    number=0
+    for label in "${labels[@]}"; do
+      printf '  [%s] %s  (ADB: %s)\n' "$number" "$label" "${serials[number]}" >&2
+      ((number += 1))
+    done
+
+    while true; do
+      if ! usb_read_selection selection "Enter device number, or q to cancel: "; then
+        die "Could not read the device selection."
+      fi
+      case "$selection" in
+        q|Q)
+          die "Device selection cancelled."
+          ;;
+        ''|*[!0-9]*)
+          warn "Enter one of the listed device numbers, or q to cancel."
+          ;;
+        *)
+          if (( selection < ${#serials[@]} )); then
+            printf '%s\n' "${serials[selection]}"
+            return
+          fi
+          warn "Device number $selection is not in the list."
+          ;;
+      esac
+    done
+  fi
 
   printf '  Authorized ADB devices:\n' >&2
   number=0
   for line in "${devices[@]}"; do
-    printf '    %s: %s\n' "$number" "$line" >&2
+    printf '    %s: %s [%s]\n' "$number" "$line" "${labels[number]}" >&2
     ((number += 1))
   done
   if [[ -n "$index" ]]; then
     die "Device index $index is not available."
   fi
-  die "Select a device with 'pdanet usb INDEX' or 'pdanet usb test INDEX'."
+  die "Select a device with 'pdanet usb INDEX', or run 'pdanet usb' in a terminal for the on-screen selection."
 }
 
 usb_remote_target() {
