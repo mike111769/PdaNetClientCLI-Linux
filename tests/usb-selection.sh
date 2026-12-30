@@ -30,6 +30,23 @@ run_selection() {
 
 [[ "$(run_selection 0)" == emulator-5554 ]]
 [[ "$(run_selection 1)" == phone ]]
+
+interactive_select() {
+  local chosen="$1"
+  TEST_SELECTION="$chosen" bash -c '
+    source <(sed "$ d" "$1")
+    usb_has_interactive_terminal() { return 0; }
+    usb_read_selection() {
+      local destination="$1"
+      printf -v "$destination" "%s" "$TEST_SELECTION"
+    }
+    usb_select_serial
+  ' _ "$project_dir/bin/pdanet"
+}
+[[ "$(interactive_select 0)" == emulator-5554 ]]
+[[ "$(interactive_select 1)" == phone ]]
+if interactive_select 2 > "$tmp_dir/out" 2>&1; then exit 1; fi
+grep -q 'Device number 2 is not in the list' "$tmp_dir/out"
 [[ "$(PDANET_ADB_SERIAL=phone run_selection)" == phone ]]
 [[ "$(PDANET_ADB_SERIAL=phone run_selection 0)" == emulator-5554 ]]
 if run_selection > "$tmp_dir/out" 2>&1; then exit 1; fi
