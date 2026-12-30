@@ -165,12 +165,16 @@ pdanet usb off
 **Important:** `pdanet usb` changes the host's Internet routes and DNS, so it
 can interrupt existing network sessions. Use `pdanet usb off` to disconnect.
 
-If more than one authorized ADB device is connected, `pdanet usb` lists them
-with zero-based indexes. Select the phone with `pdanet usb 0` (using its
-listed index); `pdanet usb test 0` selects the same device for the isolated
-test. Indexes can change when devices connect or disconnect, so check the list
-again if your devices change. You can also set `PDANET_ADB_SERIAL` to the
-phone's ADB serial; an explicit index takes precedence.
+If more than one authorized ADB device is connected, running `pdanet usb`
+or `pdanet usb test` in a terminal opens an on-screen selection menu showing
+each device's model and ADB serial. Choose the phone running PdaNet+ USB Tether;
+enter `q` to cancel. This avoids accidentally selecting another connected
+Android device, such as an Android TV box. For non-interactive use, a
+zero-based index can still be supplied (for example, `pdanet usb 1` or
+`pdanet usb test 1`). Indexes can change when devices connect or disconnect,
+so check the list again if your devices change. You can also set
+`PDANET_ADB_SERIAL` to the phone's ADB serial; an explicit index takes
+precedence.
 
 ## Wi-Fi Direct proxy
 
